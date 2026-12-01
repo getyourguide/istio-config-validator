@@ -26,12 +26,15 @@ func (sm *ExtendedStringMatch) Match(s string) (bool, error) {
 		return true, nil
 	}
 
-	switch {
-	case sm.GetExact() != "":
+	// Dispatch on which match type is set, not on whether its value is non-empty. An empty
+	// value is meaningful: Istio documents `exact: ""` as the way to match a query parameter
+	// that is present but carries no value, as in `?key`.
+	switch sm.GetMatchType().(type) {
+	case *v1alpha3.StringMatch_Exact:
 		return sm.GetExact() == s, nil
-	case sm.GetPrefix() != "":
+	case *v1alpha3.StringMatch_Prefix:
 		return strings.HasPrefix(s, sm.GetPrefix()), nil
-	case sm.GetRegex() != "":
+	case *v1alpha3.StringMatch_Regex:
 		// The rule will not match if only a subsequence of the string matches the regex.
 		// https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto#envoy-v3-api-field-config-route-v3-routematch-safe-regex
 		r, err := regexp.Compile("^" + sm.GetRegex() + "$")

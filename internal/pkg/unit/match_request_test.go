@@ -390,6 +390,54 @@ func Test_matchRequest(t *testing.T) {
 		},
 		want:    false,
 		wantErr: false,
+	}, {
+		name: "query param present with no value matches exact empty",
+		args: args{
+			input: parser.Input{Authority: "www.example.com", URI: "/", Method: "GET", QueryParams: map[string]string{"flag": ""}},
+			httpMatchRequest: &networkingv1alpha3.HTTPMatchRequest{
+				QueryParams: map[string]*networkingv1alpha3.StringMatch{
+					"flag": {MatchType: &networkingv1alpha3.StringMatch_Exact{Exact: ""}},
+				},
+			},
+		},
+		want:    true,
+		wantErr: false,
+	}, {
+		name: "exact empty does not match a parameter that carries a value",
+		args: args{
+			input: parser.Input{Authority: "www.example.com", URI: "/", Method: "GET", QueryParams: map[string]string{"flag": "on"}},
+			httpMatchRequest: &networkingv1alpha3.HTTPMatchRequest{
+				QueryParams: map[string]*networkingv1alpha3.StringMatch{
+					"flag": {MatchType: &networkingv1alpha3.StringMatch_Exact{Exact: ""}},
+				},
+			},
+		},
+		want:    false,
+		wantErr: false,
+	}, {
+		name: "exact empty still does not match a parameter that is absent",
+		args: args{
+			input: parser.Input{Authority: "www.example.com", URI: "/", Method: "GET"},
+			httpMatchRequest: &networkingv1alpha3.HTTPMatchRequest{
+				QueryParams: map[string]*networkingv1alpha3.StringMatch{
+					"flag": {MatchType: &networkingv1alpha3.StringMatch_Exact{Exact: ""}},
+				},
+			},
+		},
+		want:    false,
+		wantErr: false,
+	}, {
+		name: "an empty prefix matches any value",
+		args: args{
+			input: parser.Input{Authority: "www.example.com", URI: "/", Method: "GET", QueryParams: map[string]string{"flag": "anything"}},
+			httpMatchRequest: &networkingv1alpha3.HTTPMatchRequest{
+				QueryParams: map[string]*networkingv1alpha3.StringMatch{
+					"flag": {MatchType: &networkingv1alpha3.StringMatch_Prefix{Prefix: ""}},
+				},
+			},
+		},
+		want:    true,
+		wantErr: false,
 	}}
 
 	for _, tt := range tests {
