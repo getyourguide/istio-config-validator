@@ -81,6 +81,24 @@ func TestUnfoldRequest(t *testing.T) {
 			nil,
 		},
 		{
+			"query values are kept as written, because Envoy matches them undecoded",
+			Request{
+				Authority: []string{"www.example.com"},
+				Method:    []string{"GET"},
+				URI:       []string{"/?flavour=a%3Ab&note=two+words"},
+			},
+			[]Input{
+				{
+					Authority:   "www.example.com",
+					Method:      "GET",
+					URI:         "/",
+					QueryParams: map[string]string{"flavour": "a%3Ab", "note": "two+words"},
+					RawQuery:    "flavour=a%3Ab&note=two+words",
+				},
+			},
+			nil,
+		},
+		{
 			"a repeated query parameter keeps the first value, as Envoy does",
 			Request{
 				Authority: []string{"www.example.com"},

@@ -100,16 +100,25 @@ func (r *Request) Unfold() ([]Input, error) {
 			return out, err
 		}
 
-		// Envoy considers only the first value when a query parameter is repeated, so the
-		// request is modelled the same way. Left nil when the URI carries no query string.
-		// https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto#envoy-v3-api-field-config-route-v3-routematch-query-parameters
+		// Parsed without percent-decoding, and keeping the first value when a parameter
+		// repeats, because that is what Envoy matches against: config_impl.h builds the
+		// route's params with QueryParamsMulti::parseQueryString, the variant that passes
+		// decode_params=false. url.Query() would decode, so `?x=a%3Ab` would reach a matcher
+		// here as `a:b` while Envoy sees `a%3Ab`, and an exact match written against the
+		// decoded form would pass validation and never match in the mesh.
+		// Left nil when the URI carries no query string.
 		var queryParams map[string]string
-		for key, values := range u.Query() {
-			if queryParams == nil {
-				queryParams = map[string]string{}
-			}
-			if len(values) > 0 {
-				queryParams[key] = values[0]
+		if u.RawQuery != "" {
+			queryParams = map[string]string{}
+			for _, pair := range strings.Split(u.RawQuery, "&") {
+				if pair == "" {
+					continue
+				}
+				key, value, _ := strings.Cut(pair, "=")
+				if _, seen := queryParams[key]; seen {
+					continue
+				}
+				queryParams[key] = value
 			}
 		}
 
