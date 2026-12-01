@@ -200,11 +200,17 @@ func (c *RootCommand) prepareTests(ctx context.Context) error {
 			for key, value := range req.Headers {
 				reqHeaders = append(reqHeaders, envoy.Header{Key: key, Value: value})
 			}
+			// Envoy matches on `:path`, which carries the query string, so a route gated on a
+			// query parameter is only reachable when the generated test sends it.
+			path := cmp.Or(req.URI, "/")
+			if req.RawQuery != "" {
+				path += "?" + req.RawQuery
+			}
 			input := envoy.Input{
 				SSL:                      true,
 				Authority:                req.Authority,
 				Method:                   cmp.Or(req.Method, http.MethodGet),
-				Path:                     cmp.Or(req.URI, "/"),
+				Path:                     path,
 				AdditionalRequestHeaders: reqHeaders,
 			}
 			validate, err := convertValidate(input, tc)
