@@ -31,4 +31,12 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           push: true
-          tags: getyourguide/istio-config-validator:latest
+          # `latest` moves, so a registry that caches tags can keep serving an old build with
+          # no event that forces a refresh. The commit tag changes every release, so a mirror
+          # that has not seen it always fetches, which is what lets a consumer pin a build and
+          # actually receive it. It is not immutable on its own: rerunning this workflow for
+          # the same commit overwrites the tag, and the base images here float. Turn on tag
+          # immutability at the registry if that matters.
+          tags: |
+            getyourguide/istio-config-validator:latest
+            getyourguide/istio-config-validator:${{ github.sha }}
