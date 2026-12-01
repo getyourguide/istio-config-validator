@@ -12,6 +12,15 @@ updates:
       default-days: 10
       exclude:
         - getyourguide/*
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "13:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 10
   - package-ecosystem: gomod
     directory: /
     schedule:
