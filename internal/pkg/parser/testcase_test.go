@@ -63,6 +63,60 @@ func TestUnfoldRequest(t *testing.T) {
 			nil,
 		},
 		{
+			"URI with a query string populates QueryParams and strips it from the URI",
+			Request{
+				Authority: []string{"www.example.com"},
+				Method:    []string{"GET"},
+				URI:       []string{"/path/?flavour=vanilla&scoops=2"},
+			},
+			[]Input{
+				{
+					Authority:   "www.example.com",
+					Method:      "GET",
+					URI:         "/path/",
+					QueryParams: map[string]string{"flavour": "vanilla", "scoops": "2"},
+					RawQuery:    "flavour=vanilla&scoops=2",
+				},
+			},
+			nil,
+		},
+		{
+			"query values are kept as written, because Envoy matches them undecoded",
+			Request{
+				Authority: []string{"www.example.com"},
+				Method:    []string{"GET"},
+				URI:       []string{"/?flavour=a%3Ab&note=two+words"},
+			},
+			[]Input{
+				{
+					Authority:   "www.example.com",
+					Method:      "GET",
+					URI:         "/",
+					QueryParams: map[string]string{"flavour": "a%3Ab", "note": "two+words"},
+					RawQuery:    "flavour=a%3Ab&note=two+words",
+				},
+			},
+			nil,
+		},
+		{
+			"a repeated query parameter keeps the first value, as Envoy does",
+			Request{
+				Authority: []string{"www.example.com"},
+				Method:    []string{"GET"},
+				URI:       []string{"/?flavour=vanilla&flavour=chocolate"},
+			},
+			[]Input{
+				{
+					Authority:   "www.example.com",
+					Method:      "GET",
+					URI:         "/",
+					QueryParams: map[string]string{"flavour": "vanilla"},
+					RawQuery:    "flavour=vanilla&flavour=chocolate",
+				},
+			},
+			nil,
+		},
+		{
 			"single authority, method and URI with headers",
 			Request{
 				Authority: []string{"www.example.com"},
@@ -470,7 +524,7 @@ func TestUnfoldRequest(t *testing.T) {
 			ErrEmptyMethodList,
 		},
 		{
-			"query parameters should be removed",
+			"query parameters are removed from the URI and kept as QueryParams",
 			Request{
 				Authority: []string{"www.example.com"},
 				Method:    []string{"POST"},
@@ -478,9 +532,11 @@ func TestUnfoldRequest(t *testing.T) {
 			},
 			[]Input{
 				{
-					Authority: "www.example.com",
-					Method:    "POST",
-					URI:       "/reseller",
+					Authority:   "www.example.com",
+					Method:      "POST",
+					URI:         "/reseller",
+					QueryParams: map[string]string{"partner_id": "12344"},
+					RawQuery:    "partner_id=12344",
 				},
 			},
 			nil,

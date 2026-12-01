@@ -16,6 +16,43 @@ testCases:
       request:
         set:
           x-custom-header: ok
+  - description: preview=true is served by the preview backend
+    wantMatch: true
+    request:
+      authority: ["www.example.com", "example.com"]
+      method: ["GET"]
+      uri: ["/users?preview=true", "/users/?preview=true", "/users/1?sort=asc&preview=true"]
+    route:
+    - destination:
+        host: users-preview.users.svc.cluster.local
+        port:
+          number: 80
+  - description: another value for preview falls through to the normal users backend
+    wantMatch: true
+    request:
+      authority: ["example.com"]
+      method: ["GET"]
+      uri: ["/users?preview=false", "/users?preview="]
+    route:
+    - destination:
+        host: users.users.svc.cluster.local
+        port:
+          number: 80
+    headers:
+      request:
+        set:
+          x-custom-header: ok
+  - description: an unrelated query parameter does not reach the preview backend
+    wantMatch: false
+    request:
+      authority: ["example.com"]
+      method: ["GET"]
+      uri: ["/users?sort=asc"]
+    route:
+    - destination:
+        host: users-preview.users.svc.cluster.local
+        port:
+          number: 80
   - description: Partner service only accepts GET or OPTIONS
     wantMatch: false
     request:

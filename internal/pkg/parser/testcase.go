@@ -51,10 +51,14 @@ type Request struct {
 
 // Input contains the data structure which will be used to assert
 type Input struct {
-	Authority string
-	Method    string
-	URI       string
-	Headers   map[string]string
+	Authority   string
+	Method      string
+	URI         string
+	Headers     map[string]string
+	QueryParams map[string]string
+	// RawQuery keeps the query exactly as written, for consumers that need to replay the
+	// request (istio-router-check builds Envoy's `:path`, which includes the query string).
+	RawQuery string
 }
 
 // Destination define the destination we should assert
@@ -96,9 +100,31 @@ func (r *Request) Unfold() ([]Input, error) {
 			return out, err
 		}
 
+		// Parsed without percent-decoding, and keeping the first value when a parameter
+		// repeats, because that is what Envoy matches against: config_impl.h builds the
+		// route's params with QueryParamsMulti::parseQueryString, the variant that passes
+		// decode_params=false. url.Query() would decode, so `?x=a%3Ab` would reach a matcher
+		// here as `a:b` while Envoy sees `a%3Ab`, and an exact match written against the
+		// decoded form would pass validation and never match in the mesh.
+		// Left nil when the URI carries no query string.
+		var queryParams map[string]string
+		if u.RawQuery != "" {
+			queryParams = map[string]string{}
+			for _, pair := range strings.Split(u.RawQuery, "&") {
+				if pair == "" {
+					continue
+				}
+				key, value, _ := strings.Cut(pair, "=")
+				if _, seen := queryParams[key]; seen {
+					continue
+				}
+				queryParams[key] = value
+			}
+		}
+
 		for _, auth := range r.Authority {
 			for _, method := range r.Method {
-				out = append(out, Input{Authority: auth, Method: method, URI: u.Path, Headers: r.Headers})
+				out = append(out, Input{Authority: auth, Method: method, URI: u.Path, Headers: r.Headers, QueryParams: queryParams, RawQuery: u.RawQuery})
 			}
 		}
 	}

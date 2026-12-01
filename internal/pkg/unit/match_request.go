@@ -26,12 +26,15 @@ func (sm *ExtendedStringMatch) Match(s string) (bool, error) {
 		return true, nil
 	}
 
-	switch {
-	case sm.GetExact() != "":
+	// Dispatch on which match type is set, not on whether its value is non-empty. An empty
+	// value is meaningful: Istio documents `exact: ""` as the way to match a query parameter
+	// that is present but carries no value, as in `?key`.
+	switch sm.GetMatchType().(type) {
+	case *v1alpha3.StringMatch_Exact:
 		return sm.GetExact() == s, nil
-	case sm.GetPrefix() != "":
+	case *v1alpha3.StringMatch_Prefix:
 		return strings.HasPrefix(s, sm.GetPrefix()), nil
-	case sm.GetRegex() != "":
+	case *v1alpha3.StringMatch_Regex:
 		// The rule will not match if only a subsequence of the string matches the regex.
 		// https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto#envoy-v3-api-field-config-route-v3-routematch-safe-regex
 		r, err := regexp.Compile("^" + sm.GetRegex() + "$")
@@ -46,7 +49,7 @@ func (sm *ExtendedStringMatch) Match(s string) (bool, error) {
 // matchRequest takes an Input and evaluates against a HTTPMatchRequest block. It replicates
 // Istio VirtualService semantic returning true when ALL conditions within the block are true.
 // TODO: Add support for all fields within a match block. The ones supported today are:
-// Authority, Uri, Method and Headers.
+// Authority, Uri, Method, Headers and QueryParams.
 func matchRequest(input parser.Input, httpMatchRequest *v1alpha3.HTTPMatchRequest) (bool, error) {
 	authority := &ExtendedStringMatch{httpMatchRequest.Authority}
 	uri := &ExtendedStringMatch{httpMatchRequest.Uri}
@@ -58,6 +61,21 @@ func matchRequest(input parser.Input, httpMatchRequest *v1alpha3.HTTPMatchReques
 		}
 		header := &ExtendedStringMatch{sm}
 		match, err := header.Match(input.Headers[headerName])
+		if err != nil {
+			return false, err
+		}
+		if !match {
+			return false, nil
+		}
+	}
+
+	for paramName, sm := range httpMatchRequest.QueryParams {
+		value, ok := input.QueryParams[paramName]
+		if !ok {
+			return false, nil
+		}
+		queryParam := &ExtendedStringMatch{sm}
+		match, err := queryParam.Match(value)
 		if err != nil {
 			return false, err
 		}

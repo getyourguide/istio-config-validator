@@ -19,6 +19,17 @@ spec:
     - match:
         - uri:
             regex: /users(/.*)?
+          queryParams:
+            preview:
+              exact: "true"
+      route:
+        - destination:
+            host: users-preview.users.svc.cluster.local
+            port:
+              number: 80
+    - match:
+        - uri:
+            regex: /users(/.*)?
       route:
         - destination:
             host: users.users.svc.cluster.local
