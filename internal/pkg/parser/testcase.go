@@ -56,9 +56,6 @@ type Input struct {
 	URI         string
 	Headers     map[string]string
 	QueryParams map[string]string
-	// RawQuery keeps the query exactly as written, for consumers that need to replay the
-	// request (istio-router-check builds Envoy's `:path`, which includes the query string).
-	RawQuery string
 }
 
 // Destination define the destination we should assert
@@ -124,7 +121,7 @@ func (r *Request) Unfold() ([]Input, error) {
 
 		for _, auth := range r.Authority {
 			for _, method := range r.Method {
-				out = append(out, Input{Authority: auth, Method: method, URI: u.Path, Headers: r.Headers, QueryParams: queryParams, RawQuery: u.RawQuery})
+				out = append(out, Input{Authority: auth, Method: method, URI: u.Path, Headers: r.Headers, QueryParams: queryParams})
 			}
 		}
 	}

@@ -32,12 +32,3 @@ jobs:
         with:
           push: true
           tags: getyourguide/istio-config-validator:latest
-
-      - name: Build and push istio-router-check
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          pull: true
-          file: hack/istio-router-check/Dockerfile
-          context: .
-          push: true
-          tags: getyourguide/istio-router-check:release-1.22
