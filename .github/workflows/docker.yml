@@ -32,9 +32,11 @@ jobs:
         with:
           push: true
           # `latest` moves, so a registry that caches tags can keep serving an old build with
-          # no event that forces a refresh. The commit tag never moves, so a consumer can pin
-          # a known version and a pull of it is always a cache miss on a mirror that has not
-          # seen it before.
+          # no event that forces a refresh. The commit tag changes every release, so a mirror
+          # that has not seen it always fetches, which is what lets a consumer pin a build and
+          # actually receive it. It is not immutable on its own: rerunning this workflow for
+          # the same commit overwrites the tag, and the base images here float. Turn on tag
+          # immutability at the registry if that matters.
           tags: |
             getyourguide/istio-config-validator:latest
             getyourguide/istio-config-validator:${{ github.sha }}
