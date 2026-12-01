@@ -504,7 +504,7 @@ func TestUnfoldRequest(t *testing.T) {
 			ErrEmptyMethodList,
 		},
 		{
-			"query parameters should be removed",
+			"query parameters are removed from the URI and kept as QueryParams",
 			Request{
 				Authority: []string{"www.example.com"},
 				Method:    []string{"POST"},
@@ -512,9 +512,10 @@ func TestUnfoldRequest(t *testing.T) {
 			},
 			[]Input{
 				{
-					Authority: "www.example.com",
-					Method:    "POST",
-					URI:       "/reseller",
+					Authority:   "www.example.com",
+					Method:      "POST",
+					URI:         "/reseller",
+					QueryParams: map[string]string{"partner_id": "12344"},
 				},
 			},
 			nil,
