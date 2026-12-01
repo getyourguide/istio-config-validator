@@ -31,4 +31,10 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           push: true
-          tags: getyourguide/istio-config-validator:latest
+          # `latest` moves, so a registry that caches tags can keep serving an old build with
+          # no event that forces a refresh. The commit tag never moves, so a consumer can pin
+          # a known version and a pull of it is always a cache miss on a mirror that has not
+          # seen it before.
+          tags: |
+            getyourguide/istio-config-validator:latest
+            getyourguide/istio-config-validator:${{ github.sha }}
