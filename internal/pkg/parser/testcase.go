@@ -51,10 +51,11 @@ type Request struct {
 
 // Input contains the data structure which will be used to assert
 type Input struct {
-	Authority string
-	Method    string
-	URI       string
-	Headers   map[string]string
+	Authority   string
+	Method      string
+	URI         string
+	Headers     map[string]string
+	QueryParams map[string]string
 }
 
 // Destination define the destination we should assert
@@ -96,9 +97,22 @@ func (r *Request) Unfold() ([]Input, error) {
 			return out, err
 		}
 
+		// Envoy considers only the first value when a query parameter is repeated, so the
+		// request is modelled the same way. Left nil when the URI carries no query string.
+		// https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto#envoy-v3-api-field-config-route-v3-routematch-query-parameters
+		var queryParams map[string]string
+		for key, values := range u.Query() {
+			if queryParams == nil {
+				queryParams = map[string]string{}
+			}
+			if len(values) > 0 {
+				queryParams[key] = values[0]
+			}
+		}
+
 		for _, auth := range r.Authority {
 			for _, method := range r.Method {
-				out = append(out, Input{Authority: auth, Method: method, URI: u.Path, Headers: r.Headers})
+				out = append(out, Input{Authority: auth, Method: method, URI: u.Path, Headers: r.Headers, QueryParams: queryParams})
 			}
 		}
 	}

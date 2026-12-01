@@ -63,6 +63,40 @@ func TestUnfoldRequest(t *testing.T) {
 			nil,
 		},
 		{
+			"URI with a query string populates QueryParams and strips it from the URI",
+			Request{
+				Authority: []string{"www.example.com"},
+				Method:    []string{"GET"},
+				URI:       []string{"/path/?flavour=vanilla&scoops=2"},
+			},
+			[]Input{
+				{
+					Authority:   "www.example.com",
+					Method:      "GET",
+					URI:         "/path/",
+					QueryParams: map[string]string{"flavour": "vanilla", "scoops": "2"},
+				},
+			},
+			nil,
+		},
+		{
+			"a repeated query parameter keeps the first value, as Envoy does",
+			Request{
+				Authority: []string{"www.example.com"},
+				Method:    []string{"GET"},
+				URI:       []string{"/?flavour=vanilla&flavour=chocolate"},
+			},
+			[]Input{
+				{
+					Authority:   "www.example.com",
+					Method:      "GET",
+					URI:         "/",
+					QueryParams: map[string]string{"flavour": "vanilla"},
+				},
+			},
+			nil,
+		},
+		{
 			"single authority, method and URI with headers",
 			Request{
 				Authority: []string{"www.example.com"},

@@ -46,7 +46,7 @@ func (sm *ExtendedStringMatch) Match(s string) (bool, error) {
 // matchRequest takes an Input and evaluates against a HTTPMatchRequest block. It replicates
 // Istio VirtualService semantic returning true when ALL conditions within the block are true.
 // TODO: Add support for all fields within a match block. The ones supported today are:
-// Authority, Uri, Method and Headers.
+// Authority, Uri, Method, Headers and QueryParams.
 func matchRequest(input parser.Input, httpMatchRequest *v1alpha3.HTTPMatchRequest) (bool, error) {
 	authority := &ExtendedStringMatch{httpMatchRequest.Authority}
 	uri := &ExtendedStringMatch{httpMatchRequest.Uri}
@@ -58,6 +58,21 @@ func matchRequest(input parser.Input, httpMatchRequest *v1alpha3.HTTPMatchReques
 		}
 		header := &ExtendedStringMatch{sm}
 		match, err := header.Match(input.Headers[headerName])
+		if err != nil {
+			return false, err
+		}
+		if !match {
+			return false, nil
+		}
+	}
+
+	for paramName, sm := range httpMatchRequest.QueryParams {
+		value, ok := input.QueryParams[paramName]
+		if !ok {
+			return false, nil
+		}
+		queryParam := &ExtendedStringMatch{sm}
+		match, err := queryParam.Match(value)
 		if err != nil {
 			return false, err
 		}
